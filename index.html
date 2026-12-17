@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PlantãoFácil — Gestão de Escalas e Permutas</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Ícones leves (Font Awesome via CDN) para complementar o visual dos botões -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body>
+
+    <!-- Cabeçalho -->
+    <header class="topo">
+        <div class="topo-conteudo">
+            <div class="logo-area">
+                <div class="logo-icone">
+                    <i class="fa-solid fa-heart-pulse"></i>
+                </div>
+                <div>
+                    <h1>Plantão<span>Fácil</span></h1>
+                    <p class="subtitulo">Organizador de escalas, permutas e lembretes</p>
+                </div>
+            </div>
+
+            <div class="acoes-topo">
+                <button id="btn-novo-local" class="btn btn-coral">
+                    <i class="fa-solid fa-hospital"></i> Nova Escala
+                </button>
+                <button id="btn-ver-permutas" class="btn btn-turquesa">
+                    <i class="fa-solid fa-right-left"></i> Permutas
+                    <span id="badge-permutas" class="badge">0</span>
+                </button>
+                <button id="btn-exportar" class="btn btn-claro" title="Imprimir ou salvar em PDF">
+                    <i class="fa-solid fa-download"></i> Exportar
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <!-- Cards de Resumo Rápido -->
+        <section class="resumo-grid">
+            <div class="card-resumo">
+                <div class="card-resumo-icone icone-coral">
+                    <i class="fa-solid fa-calendar-check"></i>
+                </div>
+                <div>
+                    <span class="resumo-label">Plantões no mês</span>
+                    <strong id="total-plantoes" class="resumo-valor">0</strong>
+                </div>
+            </div>
+
+            <div class="card-resumo">
+                <div class="card-resumo-icone icone-turquesa">
+                    <i class="fa-solid fa-clock"></i>
+                </div>
+                <div>
+                    <span class="resumo-label">Próximo plantão</span>
+                    <strong id="proximo-plantao" class="resumo-valor texto-pequeno">Nenhum</strong>
+                </div>
+            </div>
+
+            <div class="card-resumo">
+                <div class="card-resumo-icone icone-alerta">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                </div>
+                <div>
+                    <span class="resumo-label">Conflitos de horário</span>
+                    <strong id="total-conflitos" class="resumo-valor">0</strong>
+                </div>
+            </div>
+
+            <div class="card-resumo">
+                <div class="card-resumo-icone icone-pendente">
+                    <i class="fa-solid fa-bell"></i>
+                </div>
+                <div>
+                    <span class="resumo-label">Permutas pendentes</span>
+                    <strong id="total-pendentes" class="resumo-valor">0</strong>
+                </div>
+            </div>
+        </section>
+
+        <!-- Área Principal: Estabelecimentos (esquerda) + Calendário (direita) -->
+        <div class="layout-principal">
+
+            <!-- Painel Lateral: Até 3 Estabelecimentos -->
+            <aside class="painel-locais">
+                <div class="painel-header">
+                    <h2><i class="fa-solid fa-stethoscope"></i> Meus Locais</h2>
+                    <span id="contador-locais" class="pill-info">0 / 3</span>
+                </div>
+                <p class="dica-painel">Cadastre de 1 a 3 hospitais, UPAs ou clínicas. As cores identificam cada escala no calendário.</p>
+
+                <!-- Lista renderizada pelo JavaScript -->
+                <div id="lista-locais" class="lista-locais"></div>
+
+                <!-- Formulário de cadastro/edição de local -->
+                <form id="form-local" class="form-local oculto">
+                    <input type="hidden" id="local-id">
+
+                    <h3 id="titulo-form-local">Adicionar Estabelecimento</h3>
+
+                    <label for="local-nome">Nome do Hospital / Unidade</label>
+                    <input type="text" id="local-nome" placeholder="Ex: HTO, UPA Vinhais..." required maxlength="30">
+
+                    <div class="linha-dupla">
+                        <div>
+                            <label for="local-escala">Tipo de Escala</label>
+                            <select id="local-escala" required>
+                                <option value="12x60">12x60 (12h trab / 60h folga)</option>
+                                <option value="12x36">12x36 (12h trab / 36h folga)</option>
+                                <option value="24x48">24x48 (24h trab / 48h folga)</option>
+                                <option value="24x72">24x72 (24h trab / 72h folga)</option>
+                                <option value="6x18">6x18 (6h trab / 18h folga)</option>
+                                <option value="personalizada">Personalizada</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label for="local-cor">Cor no Calendário</label>
+                            <input type="color" id="local-cor" value="#e0534f">
+                        </div>
+                    </div>
+
+                    <!-- Campos extras se escolher "Personalizada" -->
+                    <div id="campos-personalizada" class="linha-dupla oculto">
+                        <div>
+                            <label for="horas-trabalho">Horas trabalhando</label>
+                            <input type="number" id="horas-trabalho" min="1" max="48" value="12">
+                        </div>
+                        <div>
+                            <label for="horas-folga">Horas de folga</label>
+                            <input type="number" id="horas-folga" min="1" max="168" value="60">
+                        </div>
+                    </div>
+
+                    <div class="linha-dupla">
+                        <div>
+                            <label for="local-turno">Turno</label>
+                            <select id="local-turno">
+                                <option value="Diurno">Diurno (07h–19h)</option>
+                                <option value="Noturno">Noturno (19h–07h)</option>
+                                <option value="Alternado-Noite">Alternado (começa Noturno)</option>
+                                <option value="Alternado-Dia">Alternado (começa Diurno)</option>
+                                <option value="Integral">Integral (24h)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="local-hora-inicio">Início</label>
+                            <input type="time" id="local-hora-inicio" value="07:00" required>
+                        </div>
+                    </div>
+
+                    <label for="local-data-inicio">Primeiro dia de plantão</label>
+                    <input type="date" id="local-data-inicio" required>
+
+                    <div class="botoes-form">
+                        <button type="button" id="btn-cancelar-local" class="btn btn-claro">Cancelar</button>
+                        <button type="submit" class="btn btn-coral">Salvar Local</button>
+                    </div>
+                </form>
+
+                <!-- Mini Legenda (com Sol, Lua e 24h) -->
+                <div class="legenda-box">
+                    <h4>Legenda do Calendário</h4>
+                    <div class="legenda-item"><span class="icone-legenda sol"><i class="fa-solid fa-sun"></i></span> Plantão Diurno</div>
+                    <div class="legenda-item"><span class="icone-legenda lua"><i class="fa-solid fa-moon"></i></span> Plantão Noturno</div>
+                    <div class="legenda-item"><span class="icone-legenda integral"><i class="fa-solid fa-clock"></i></span> Plantão Integral (24h)</div>
+                    <div class="legenda-item"><span class="bolinha bolinha-permuta"></span> Com permuta / troca</div>
+                    <div class="legenda-item"><span class="bolinha bolinha-conflito"></span> Choque de horário</div>
+                    <div class="legenda-item"><span class="bolinha bolinha-lembrete"></span> Possui observação</div>
+                </div>
+            </aside>
+
+            <!-- Área do Calendário Mensal -->
+            <section class="painel-calendario">
+                <div class="calendario-header">
+                    <button id="btn-mes-anterior" class="btn-icone" title="Mês anterior">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+                    <h2 id="mes-ano-titulo">Dezembro 2026</h2>
+                    <button id="btn-mes-proximo" class="btn-icone" title="Próximo mês">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+                </div>
+
+                <!-- Dias da semana -->
+                <div class="dias-semana">
+                    <span>Dom</span>
+                    <span>Seg</span>
+                    <span>Ter</span>
+                    <span>Qua</span>
+                    <span>Qui</span>
+                    <span>Sex</span>
+                    <span>Sáb</span>
+                </div>
+
+                <!-- Grade dos dias (gerada pelo JS) -->
+                <div id="grade-calendario" class="grade-calendario"></div>
+            </section>
+        </div>
+
+        <!-- Painel de Permutas e Observações (oculto por padrão, abre ao clicar no botão do topo) -->
+        <section id="secao-permutas" class="painel-permutas oculto">
+            <div class="painel-header">
+                <h2><i class="fa-solid fa-right-left"></i> Controle de Permutas e Lembretes</h2>
+                <button id="btn-fechar-permutas" class="btn btn-claro">Fechar</button>
+            </div>
+            <div id="lista-permutas" class="lista-permutas">
+                <p class="vazio">Nenhuma permuta registrada ainda. Clique em qualquer dia do calendário para adicionar uma troca ou observação.</p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal de Detalhes do Dia (Permuta, Lembrete e Observações) -->
+    <div id="modal-dia" class="modal-overlay oculto">
+        <div class="modal-conteudo">
+            <div class="modal-header">
+                <h3 id="modal-titulo-dia">Detalhes do Dia</h3>
+                <button id="btn-fechar-modal" class="btn-fechar">&times;</button>
+            </div>
+
+            <div id="modal-plantoes-dia" class="modal-plantoes-dia"></div>
+
+            <form id="form-detalhes-dia">
+                <input type="hidden" id="modal-data-iso">
+
+                <fieldset class="grupo-campo">
+                    <legend><i class="fa-solid fa-right-left"></i> Permuta / Troca de Plantão</legend>
+
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="tem-permuta">
+                        Registrar permuta para este dia
+                    </label>
+
+                    <div id="campos-permuta" class="oculto">
+                        <label for="permuta-tipo">Tipo de troca</label>
+                        <select id="permuta-tipo">
+                            <option value="entreguei">Entreguei meu plantão (colega vai cobrir)</option>
+                            <option value="cobri">Cobri o plantão de um colega</option>
+                        </select>
+
+                        <label for="permuta-colega">Nome do colega</label>
+                        <input type="text" id="permuta-colega" placeholder="Ex: Maria Silva">
+
+                        <div class="linha-dupla">
+                            <div>
+                                <label for="permuta-data-devolucao">Data da devolução</label>
+                                <input type="date" id="permuta-data-devolucao">
+                            </div>
+                            <div>
+                                <label for="permuta-status">Status</label>
+                                <select id="permuta-status">
+                                    <option value="pendente">Pendente</option>
+                                    <option value="batida">Batida / Paga</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <fieldset class="grupo-campo">
+                    <legend><i class="fa-solid fa-note-sticky"></i> Lembrete e Observações</legend>
+                    <textarea id="dia-observacao" rows="3" placeholder="Ex: Levar carimbo, trocar de setor, lembrar de passar o plantão..."></textarea>
+                </fieldset>
+
+                <div class="botoes-form">
+                    <button type="button" id="btn-limpar-dia" class="btn btn-claro">Limpar Registro</button>
+                    <button type="submit" class="btn btn-coral">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
