@@ -1,43 +1,43 @@
 // ===== ESTADO DA APLICAÇÃO E ARMAZENAMENTO (localStorage) =====
-// Mudei a versão para v2 para já carregar a escala real alternada sem conflitar com o teste antigo
-const CHAVE_LOCAIS = "plantaofacil_locais_v2";
-const CHAVE_DIAS = "plantaofacil_dias_v2";
+const CHAVE_LOCAIS = "plantaofacil_locais_v3";
+const CHAVE_DIAS = "plantaofacil_dias_v3";
+const CHAVE_TEMA = "plantaofacil_tema_v1";
 
 let dataAtual = new Date();
 let mesExibido = dataAtual.getMonth();
 let anoExibido = dataAtual.getFullYear();
 
-// Já inicia com a escala real da sua esposa: HTO e UPA em 12x60 alternando Noite -> Dia
-let locais = JSON.parse(localStorage.getItem(CHAVE_LOCAIS)) || [
-    {
-        id: "hto-real",
-        nome: "HTO",
-        escala: "12x60",
-        horasTrabalho: 12,
-        horasFolga: 60,
-        cor: "#e55955",
-        turno: "Alternado-Noite",
-        horaInicio: "19:00",
-        dataInicio: "2026-12-10"
-    },
-    {
-        id: "upa-real",
-        nome: "UPA",
-        escala: "12x60",
-        horasTrabalho: 12,
-        horasFolga: 60,
-        cor: "#1e8ea3",
-        turno: "Alternado-Noite",
-        horaInicio: "19:00",
-        dataInicio: "2026-12-11"
-    }
-];
-
+// Inicia vazio para cada visitante cadastrar a própria escala (salva apenas no navegador dele)
+let locais = JSON.parse(localStorage.getItem(CHAVE_LOCAIS)) || [];
 let registrosDias = JSON.parse(localStorage.getItem(CHAVE_DIAS)) || {};
 
 function salvarNoNavegador() {
     localStorage.setItem(CHAVE_LOCAIS, JSON.stringify(locais));
     localStorage.setItem(CHAVE_DIAS, JSON.stringify(registrosDias));
+}
+
+// ===== MODO NOTURNO (DARK MODE) =====
+const btnTema = document.getElementById("btn-tema");
+
+function aplicarTema(escuro) {
+    document.body.classList.toggle("dark", escuro);
+    if (btnTema) {
+        btnTema.innerHTML = escuro
+            ? '<i class="fa-solid fa-sun"></i>'
+            : '<i class="fa-solid fa-moon"></i>';
+        btnTema.title = escuro ? "Alternar modo claro" : "Alternar modo noturno";
+    }
+}
+
+const temaSalvo = localStorage.getItem(CHAVE_TEMA);
+aplicarTema(temaSalvo === "dark");
+
+if (btnTema) {
+    btnTema.addEventListener("click", () => {
+        const ativarEscuro = !document.body.classList.contains("dark");
+        aplicarTema(ativarEscuro);
+        localStorage.setItem(CHAVE_TEMA, ativarEscuro ? "dark" : "light");
+    });
 }
 
 // ===== FUNÇÕES AUXILIARES DE DATA E TURNO =====
@@ -59,7 +59,6 @@ function formatarDataBR(iso) {
     return `${dia}/${mes}/${ano}`;
 }
 
-// Retorna o ícone e a classe visual conforme o turno efetivo (Sol, Lua ou 24h)
 function obterInfoTurno(turno) {
     if (turno === "Noturno" || turno === "Alternado-Noite") {
         return { icone: '<i class="fa-solid fa-moon"></i>', classe: "turno-noturno" };
@@ -81,7 +80,6 @@ function obterCicloHoras(local) {
     return { trabalho, folga };
 }
 
-// Verifica se um local tem plantão na data e calcula se é Diurno ou Noturno (quando alternado)
 function obterDetalhesPlantaoNoDia(local, dataAlvo) {
     const inicio = criarDataLocal(local.dataInicio);
     const diffMs = dataAlvo.getTime() - inicio.getTime();
@@ -109,7 +107,6 @@ function obterDetalhesPlantaoNoDia(local, dataAlvo) {
 
     if (!trabalhaHoje) return null;
 
-    // Calcula o turno real daquele dia específico
     let turnoEfetivo = local.turno;
     let horaEfetiva = local.horaInicio;
 
@@ -138,7 +135,6 @@ function obterDetalhesPlantaoNoDia(local, dataAlvo) {
     };
 }
 
-// Retorna todos os plantões já com o turno certo (Diurno/Noturno) para a data
 function obterPlantoesDoDia(dataAlvo) {
     const lista = [];
     locais.forEach((local) => {
@@ -148,7 +144,6 @@ function obterPlantoesDoDia(dataAlvo) {
     return lista;
 }
 
-// Checa se dois locais do mesmo dia têm conflito real de horário
 function detectarConflito(plantoesDoDia) {
     if (plantoesDoDia.length < 2) return false;
 
@@ -440,7 +435,7 @@ function atualizarListaPermutas() {
             `;
         }
         if (reg.observacao) {
-            conteudo += `<span style="font-size:12.5px;color:#6e6363;"><i class="fa-solid fa-note-sticky"></i> ${reg.observacao}</span>`;
+            conteudo += `<span style="font-size:12.5px;color:var(--texto-suave);"><i class="fa-solid fa-note-sticky"></i> ${reg.observacao}</span>`;
         }
 
         card.innerHTML = conteudo;
