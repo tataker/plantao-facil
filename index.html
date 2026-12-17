@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PlantãoFácil — Gestão de Escalas e Permutas</title>
     <link rel="stylesheet" href="style.css">
-    <!-- Ícones leves (Font Awesome via CDN) para complementar o visual dos botões -->
+    <!-- Ícones leves (Font Awesome via CDN) -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 </head>
 <body>
@@ -33,6 +33,9 @@
                 </button>
                 <button id="btn-exportar" class="btn btn-claro" title="Imprimir ou salvar em PDF">
                     <i class="fa-solid fa-download"></i> Exportar
+                </button>
+                <button id="btn-tema" class="btn-icone" title="Alternar modo noturno" aria-label="Alternar modo noturno">
+                    <i class="fa-solid fa-moon"></i>
                 </button>
             </div>
         </div>
@@ -203,7 +206,7 @@
             </section>
         </div>
 
-        <!-- Painel de Permutas e Observações (oculto por padrão, abre ao clicar no botão do topo) -->
+        <!-- Painel de Permutas e Observações -->
         <section id="secao-permutas" class="painel-permutas oculto">
             <div class="painel-header">
                 <h2><i class="fa-solid fa-right-left"></i> Controle de Permutas e Lembretes</h2>
